@@ -37,7 +37,7 @@ Repository: github.com/ahmedelalfy20/course-notice-board</p>
 <table>
 <tr><th style="width:22%">Component</th><th>Choice and reason</th></tr>
 <tr><td>Web app</td><td>Node.js 20 + Express, one file (<code>app/server.js</code>): a page with the list and a form, <code>POST /announcements</code>, and <code>GET /health</code> for probes. HTML is escaped and input is validated and length-limited.</td></tr>
-<tr><td>Data store</td><td>PostgreSQL 16, one table <code>announcements(id, course, title, body, created_at)</code>. We chose a database server over SQLite because Stage 4 needs the database on a different machine than the app.</td></tr>
+<tr><td>Data store</td><td>PostgreSQL 16, one table <code>announcements(id, course, title, message, created_at)</code>. We chose a database server over SQLite because Stage 4 needs the database on a different machine than the app.</td></tr>
 <tr><td>Configuration</td><td>Only environment variables: <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>, <code>PORT</code>. The same code and the same image run in all four stages; only these values change.</td></tr>
 <tr><td>Observability</td><td>The page footer prints the hostname that answered. On Kubernetes that is the Pod name, which makes load balancing and self-healing visible during the demo.</td></tr>
 </table>
