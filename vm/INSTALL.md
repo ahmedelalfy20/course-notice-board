@@ -13,7 +13,10 @@ Any hypervisor works. Use the one that runs on your laptop:
 | Laptop | Hypervisor | Notes |
 |---|---|---|
 | Windows / Intel Mac | VirtualBox | Ubuntu Server 24.04 ISO, 2 vCPU, 2 GB RAM, 10 GB disk. Adapter 1: NAT. Adapter 2: Host-only (gives the VM an IP like `192.168.56.10` that the host can reach) |
+| Windows | VMware Workstation (used by Laila Mohamed) | Ubuntu Server 24.04 **amd64** ISO, 2 vCPU, 2 GB RAM, 10 GB disk. Network adapter: **NAT** (VMnet8) or **Bridged**. Find the VM's IP with `ip -4 addr` and open `http://<VM-IP>/` from Windows. Tick "Install OpenSSH server" in the installer so you can paste commands over SSH |
 | Apple Silicon Mac | Lima (used for our demo) | `brew install lima` then `limactl start --name=board-vm --cpus=2 --memory=2 --disk=10 template://ubuntu-lts`. Lima forwards the VM's ports to `localhost` on the Mac |
+
+For Stage 4 the cluster must reach this VM's IP on port 5432. With VMware NAT or bridged networking, use the VM's address from `ip -4 addr` as `DB_HOST` in `hybrid/app-hybrid.yaml` (the default `host.minikube.internal` is for the Mac/Lima setup). Check it from a Pod before the checkpoint: `kubectl run nettest --rm -it --image=busybox --restart=Never -- nc -zv <VM-IP> 5432`.
 
 ## 2. Get the code into the VM
 
