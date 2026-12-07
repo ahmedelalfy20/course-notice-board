@@ -73,6 +73,7 @@ docs/     Measurements, demo runbook, discussion Q&A
 
 ## Documents
 
+- [Technical report (PDF, 8 pages)](docs/report/Course-Notice-Board-Report.pdf)
 - [Measurements (Table 7)](docs/MEASUREMENTS.md)
 - [Demo runbook](docs/DEMO.md)
 - [Discussion questions](docs/VIVA.md)
