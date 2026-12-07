@@ -80,14 +80,14 @@ docs/     Measurements, demo runbook, discussion Q&A
 
 ## Team
 
-| Member | GitHub | Role |
-|---|---|---|
-| Ahmed Elalfy | @ahmedelalfy20 | Team Lead |
-| Laila Mohamed | @laila2005 | |
-| Mahmoud Ehab Saber | @MahmoudEhabSaber | |
-| Khaled Ahmed Asaad | @KhaledAhmed11111 | |
-| Judy Adham | @Judy-adham | |
-| Moustafa | @Moustafa-H1 | |
+| Member | GitHub | Role | Owns |
+|---|---|---|---|
+| Ahmed Elalfy | @ahmedelalfy20 | Team Lead | Plan, repository, integration |
+| Laila Mohamed | @laila2005 | Application Developer | App and database schema (`app/`) |
+| Khaled Ahmed | @KhaledAhmed11111 | VM Engineer | Stage 1 |
+| Judy Adham | @Judy-adham | Container Engineer | Stage 2 |
+| Mostafa Ehab | @Moustafa-H1 | Kubernetes Engineer | Stage 3 |
+| Mahmoud Ehab | @MahmoudEhabSaber | Integration and Measurement Lead | Stage 4 |
 
 ## Notes
 
