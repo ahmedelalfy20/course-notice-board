@@ -49,7 +49,7 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
 ${rows.length ? rows.map((r) => `<article><h2>${esc(r.title)}</h2>
   <p class="meta">${esc(r.course)} · ${new Date(r.created_at).toLocaleString("en-GB")}</p>
   <p>${esc(r.message)}</p></article>`).join("") : `<p class="empty">No announcements yet</p>`}
-<footer>Served by ${esc(os.hostname())}</footer>
+<footer>Served by ${esc(os.hostname())} | database ${esc(process.env.DB_HOST || "localhost")}</footer>
 </main></body></html>`;
 
 app.get("/", async (req, res) => {
