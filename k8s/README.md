@@ -4,7 +4,7 @@
 |---|---|
 | `secret.yaml` | Secret `db-credentials` with the database user, password and name |
 | `postgres.yaml` | PVC `pgdata` (1 Gi), Deployment `db` (PostgreSQL 16) and Service `db` |
-| `app.yaml` | Deployment `board` with **2 replicas**, liveness and readiness probes on `/health`, and a NodePort Service on port `30080` |
+| `app.yaml` | Deployment `board` with **2 replicas**, liveness and readiness probes on `/health`, and a NodePort Service on port `30090` |
 
 ## Deploy
 

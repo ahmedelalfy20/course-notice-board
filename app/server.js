@@ -90,3 +90,6 @@ async function init(attempt = 1) {
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`listening on ${port} as ${os.hostname()}`));
 init();
+
+// As PID 1 in a container Node ignores SIGTERM, so docker stop and Pod deletion would wait 10-30 s for SIGKILL.
+process.on("SIGTERM", () => pool.end().finally(() => process.exit(0)));

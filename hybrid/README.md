@@ -4,7 +4,7 @@ The database stays on the **VM** from Stage 1. The app runs on **Kubernetes** fr
 
 ```mermaid
 flowchart LR
-    U[Browser] -->|NodePort 30081| S[Service board-hybrid]
+    U[Browser] -->|NodePort 30091| S[Service board-hybrid]
     subgraph K8S[Kubernetes cluster: minikube]
       S --> P1[Pod web 1]
       S --> P2[Pod web 2]
