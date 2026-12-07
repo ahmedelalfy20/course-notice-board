@@ -56,7 +56,6 @@ minikube image load course-notice-board:1.0
 kubectl apply -f k8s/
 minikube service board --url
 ```
-
 Run the app on its own: `cd app && npm install && DB_HOST=localhost npm start`
 Smoke test against any stage: `node app/test.js http://localhost:8080`
 
