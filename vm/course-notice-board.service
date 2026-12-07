@@ -1,0 +1,14 @@
+[Unit]
+Description=Course Notice Board
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+WorkingDirectory=/opt/course-notice-board
+ExecStart=/usr/bin/node server.js
+Environment=PORT=3000 DB_HOST=localhost DB_USER=board DB_PASSWORD=board DB_NAME=noticeboard
+Restart=on-failure
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
