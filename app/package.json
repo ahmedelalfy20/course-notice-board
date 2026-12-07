@@ -1,0 +1,15 @@
+{
+  "name": "course-notice-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Course Notice Board: post and read course announcements",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
