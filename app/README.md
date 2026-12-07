@@ -14,7 +14,7 @@ The page footer shows the server hostname so the serving Pod is visible during s
 CREATE TABLE IF NOT EXISTS announcements (
   id         SERIAL PRIMARY KEY,
   title      TEXT NOT NULL,
-  body       TEXT NOT NULL,
+  message    TEXT NOT NULL,
   course     TEXT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
