@@ -11,7 +11,7 @@ Measured on 7 December 2026 on the demo laptop: MacBook Air, Apple Silicon (10 c
 |---|---|---|---|---|
 | **Start time** | Whole VM: 11.3 s from stop to the app answering. App alone: 0.25 s (`systemctl restart`) | 0.36 s (`docker restart web` until `/health` answers) | 1.9 s rolling restart of 2 replicas, with no downtime | Same as Kubernetes for the app. The database never restarts |
 | **Disk** | 4.4 GB VM image on the host (4.0 GB used inside: OS, Node.js, PostgreSQL, Nginx). App folder: 5.4 MB | App image 200 MB, PostgreSQL image 412 MB (sizes as Docker Desktop shows them) | App image 49.9 MB and PostgreSQL 114 MB inside the cluster, plus the node itself | Cluster app image 49.9 MB + the VM's 4.4 GB |
-| **Memory while idle** | 494 MB used by the whole VM (OS + PostgreSQL + Nginx + app). The app process: about 99 MB | App 15 to 19 MiB, PostgreSQL about 19 MiB | 13 to 15 MiB per app Pod, PostgreSQL about 19 MiB. The minikube node itself uses about 2 GiB | App Pods as in Kubernetes + the VM's 494 MB |
+| **Memory while idle** | 494 MB used by the whole VM (OS + PostgreSQL + Nginx + app). The app service: about 41 MB (systemd cgroup) | App 15 to 19 MiB, PostgreSQL about 19 MiB | 13 to 15 MiB per app Pod, PostgreSQL about 19 MiB. The minikube node itself uses about 2 GiB | App Pods as in Kubernetes + the VM's 494 MB |
 | **When the app crashes** | systemd restarts it (`Restart=on-failure`). We killed it with SIGKILL: `NRestarts=1`, back in under 1 s. Without systemd it would stay down | Restarted by the restart policy (`--restart unless-stopped`). We killed PID 1: `RestartCount=1`, healthy in under 3 s | A deleted Pod is replaced automatically: 2 of 2 ready again in 1.0 to 1.5 s, and the other replica keeps serving meanwhile | Same as Kubernetes, and no data is lost because it lives on the VM |
 | **Running 4 copies** | 4 VMs to create and configure, or 4 services by hand on different ports with an Nginx upstream | 4 `docker run` commands: 3 extra containers started in 0.33 s, but no load balancer between them | One command, `kubectl scale deployment board --replicas=4`: 4 of 4 ready in 1.2 s, load-balanced by the Service | One command, the same as Kubernetes |
 | **Data after a restart** | Kept: PostgreSQL on the VM disk | Kept: we removed the `db` container completely and the `pgdata` volume brought the data back | Kept: we deleted the database Pod and the PVC brought the data back | Kept: we deleted every app Pod. The data is on the VM |
@@ -19,7 +19,7 @@ Measured on 7 December 2026 on the demo laptop: MacBook Air, Apple Silicon (10 c
 ## What the numbers say
 
 - **Containers start about 30 times faster than the VM** (0.36 s against 11.3 s), because they share the host's kernel instead of booting an operating system.
-- **Containers are lighter.** The app used about 15 MiB in a container and in a Pod, against about 99 MB as a plain process on the VM, and the VM needs about 490 MB before the app does anything.
+- **Containers are lighter.** The app used about 15 MiB in a container and in a Pod, against about 41 MB as a service on the VM, and the VM needs about 490 MB before the app does anything.
 - **Kubernetes costs memory up front** (about 2 GiB for the minikube node) **and pays it back in operations.** Recovery and scaling are automatic and take one command or none.
 - **The hybrid model keeps the strengths of both.** The stateless app gets Kubernetes' scaling and self-healing, and the stateful database stays on a stable VM.
 

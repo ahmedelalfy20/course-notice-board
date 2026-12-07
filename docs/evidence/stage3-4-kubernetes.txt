@@ -1,0 +1,26 @@
+$ kubectl get deploy/pods/svc/pvc/secret/configmap for the project
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+board          2/2     2            2           10m
+db             1/1     1            1           10m
+board-hybrid   2/2     2            2           2m51s
+
+NAME                           READY   STATUS    RESTARTS   AGE     IP            NODE       NOMINATED NODE   READINESS GATES
+board-94c7c4c66-jrdb2          1/1     Running   0          7m28s   10.244.0.27   minikube   <none>           <none>
+board-94c7c4c66-xwz5b          1/1     Running   0          7m29s   10.244.0.26   minikube   <none>           <none>
+board-hybrid-b4594fc48-77r74   1/1     Running   0          2m47s   10.244.0.33   minikube   <none>           <none>
+board-hybrid-b4594fc48-qr62x   1/1     Running   0          2m47s   10.244.0.32   minikube   <none>           <none>
+db-d66cd5cbd-v4xsw             1/1     Running   0          7m34s   10.244.0.25   minikube   <none>           <none>
+
+NAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+board          NodePort    10.110.81.45    <none>        80:30090/TCP   9m22s
+db             ClusterIP   10.107.231.54   <none>        5432/TCP       10m
+board-hybrid   NodePort    10.97.49.130    <none>        80:30091/TCP   2m51s
+
+NAME     STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+pgdata   Bound    pvc-c90f2579-bdcb-4f13-8ab0-1eae1c5bef4f   1Gi        RWO            standard       <unset>                 10m
+NAME             TYPE     DATA   AGE
+db-credentials   Opaque   3      10m
+data:
+  DB_HOST: host.minikube.internal
+  DB_PORT: "5432"
+kind: ConfigMap

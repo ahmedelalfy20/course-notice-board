@@ -1,0 +1,15 @@
+$ docker ps
+NAMES     IMAGE                     STATUS                   PORTS
+web       course-notice-board:1.0   Up 2 minutes (healthy)   0.0.0.0:8080->3000/tcp, [::]:8080->3000/tcp
+db        postgres:16-alpine        Up 10 minutes            5432/tcp
+
+$ docker network inspect board-net (containers)
+db 172.18.0.3/16
+web 172.18.0.2/16
+
+$ docker volume inspect pgdata
+pgdata /var/lib/docker/volumes/pgdata/_data
+
+$ docker images
+IMAGE                     ID             DISK USAGE   CONTENT SIZE   EXTRA
+course-notice-board:1.0   31986376fcda        200MB         49.9MB   U    

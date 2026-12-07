@@ -1,0 +1,37 @@
+$ systemctl status course-notice-board nginx postgresql (inside board-vm)
+● course-notice-board.service - Course Notice Board
+     Loaded: loaded (/etc/systemd/system/course-notice-board.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-07 17:55:12 EET; 3min 17s ago
+ Invocation: 8f9ae3d0ef6d4c449f070f541bc06eb6
+   Main PID: 2162 (node)
+      Tasks: 11 (limit: 2100)
+     Memory: 40.6M (peak: 41.3M)
+        CPU: 228ms
+     CGroup: /system.slice/course-notice-board.service
+             └─2162 /usr/bin/node server.js
+
+● nginx.service - A high performance web server and a reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-07 17:54:55 EET; 3min 34s ago
+ Invocation: bb4302e380fc41788ac89e1e98477d68
+       Docs: man:nginx(8)
+   Main PID: 1064 (nginx)
+      Tasks: 3 (limit: 2100)
+     Memory: 6.6M (peak: 6.8M)
+        CPU: 12ms
+     CGroup: /system.slice/nginx.service
+             ├─1064 "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;"
+             ├─1075 "nginx: worker process"
+             └─1076 "nginx: worker process"
+
+● postgresql.service - PostgreSQL RDBMS
+     Loaded: loaded (/usr/lib/systemd/system/postgresql.service; enabled; preset: enabled)
+     Active: active (exited) since Mon 2026-12-07 17:55:12 EET; 3min 17s ago
+ Invocation: b7fca6ca4d204c0685db55daa7d33ada
+    Process: 2158 ExecStart=/bin/true (code=exited, status=0/SUCCESS)
+   Main PID: 2158 (code=exited, status=0/SUCCESS)
+   Mem peak: 1.7M
+        CPU: 5ms
+
+$ curl -s localhost/health
+OK
