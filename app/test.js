@@ -8,7 +8,7 @@ const base = process.argv[2] || "http://localhost:3000";
   const post = await fetch(`${base}/announcements`, {
     method: "POST", redirect: "manual",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ course: "CET322", title, body: "Lab moved to Room 204 <b>now</b>" }),
+    body: new URLSearchParams({ course: "CET322", title, message: "Lab moved to Room 204 <b>now</b>" }),
   });
   assert.equal(post.status, 303);
   const html = await (await fetch(base)).text();

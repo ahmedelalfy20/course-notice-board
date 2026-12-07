@@ -43,12 +43,12 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
 <form method="post" action="/announcements">
   <label>Course <input name="course" required maxlength="80" placeholder="CET322"></label>
   <label>Title <input name="title" required maxlength="120"></label>
-  <label>Message <textarea name="body" required maxlength="2000"></textarea></label>
+  <label>Message <textarea name="message" required maxlength="2000"></textarea></label>
   <button type="submit">Post announcement</button>
 </form>
 ${rows.length ? rows.map((r) => `<article><h2>${esc(r.title)}</h2>
   <p class="meta">${esc(r.course)} · ${new Date(r.created_at).toLocaleString("en-GB")}</p>
-  <p>${esc(r.body)}</p></article>`).join("") : `<p class="empty">No announcements yet</p>`}
+  <p>${esc(r.message)}</p></article>`).join("") : `<p class="empty">No announcements yet</p>`}
 <footer>Served by ${esc(os.hostname())}</footer>
 </main></body></html>`;
 
@@ -63,11 +63,11 @@ app.get("/", async (req, res) => {
 });
 
 app.post("/announcements", async (req, res) => {
-  const { course = "", title = "", body = "" } = req.body;
-  if (!course.trim() || !title.trim() || !body.trim()) return res.status(400).send(page([], "All fields are required"));
+  const { course = "", title = "", message = "" } = req.body;
+  if (!course.trim() || !title.trim() || !message.trim()) return res.status(400).send(page([], "All fields are required"));
   try {
-    await pool.query("INSERT INTO announcements (course, title, body) VALUES ($1, $2, $3)",
-      [course.trim().slice(0, 80), title.trim().slice(0, 120), body.trim().slice(0, 2000)]);
+    await pool.query("INSERT INTO announcements (course, title, message) VALUES ($1, $2, $3)",
+      [course.trim().slice(0, 80), title.trim().slice(0, 120), message.trim().slice(0, 2000)]);
     res.redirect(303, "/");
   } catch (e) {
     console.error(e.message);
@@ -89,8 +89,13 @@ app.get("/health", async (req, res) => {
 async function init(attempt = 1) {
   try {
     await pool.query(`CREATE TABLE IF NOT EXISTS announcements (
-      id SERIAL PRIMARY KEY, course TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+      id SERIAL PRIMARY KEY, course TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT NOW())`);
+    // Databases created by the first version used the column name "body"; rename it once.
+    await pool.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='announcements' AND column_name='body') THEN
+        ALTER TABLE announcements RENAME COLUMN body TO message;
+      END IF; END $$;`);
     console.log("database ready");
   } catch (e) {
     console.error(`database not ready (attempt ${attempt}): ${e.message}`);
