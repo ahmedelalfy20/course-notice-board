@@ -1,0 +1,60 @@
+# Stage 4: the same app image on Kubernetes, talking to PostgreSQL on the VM.
+# Set DB_HOST in the ConfigMap to the address the cluster uses to reach the VM:
+#   - VirtualBox host-only network: the VM's IP, for example 192.168.56.10
+#   - Lima/UTM on a Mac with port forwarding: host.minikube.internal (the Mac, which forwards 5432 to the VM)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hybrid-db
+data:
+  DB_HOST: host.minikube.internal
+  DB_PORT: "5432"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: board-hybrid
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: board-hybrid }
+  template:
+    metadata:
+      labels: { app: board-hybrid }
+    spec:
+      containers:
+        - name: web
+          image: course-notice-board:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: hybrid-db }
+          env:
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: db-credentials, key: DB_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-credentials, key: DB_PASSWORD } }
+            - name: DB_NAME
+              valueFrom: { secretKeyRef: { name: db-credentials, key: DB_NAME } }
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 3000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: board-hybrid
+spec:
+  type: NodePort
+  selector: { app: board-hybrid }
+  ports:
+    - port: 80
+      targetPort: 3000
+      nodePort: 30081
