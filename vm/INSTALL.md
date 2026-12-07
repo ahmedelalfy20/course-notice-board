@@ -43,8 +43,8 @@ sudo -u postgres psql -c "CREATE DATABASE noticeboard OWNER board;"
 
 # 3.3 app as a systemd service
 sudo mkdir -p /opt/course-notice-board
-sudo cp app/server.js app/package.json /opt/course-notice-board/
-cd /opt/course-notice-board && sudo npm install --omit=dev && cd -
+sudo cp app/server.js app/package.json app/package-lock.json /opt/course-notice-board/
+cd /opt/course-notice-board && sudo npm ci --omit=dev && cd -
 sudo cp vm/course-notice-board.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now course-notice-board

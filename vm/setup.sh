@@ -17,8 +17,8 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='noticeboard'
 
 echo "== 3/5 app"
 mkdir -p "$APP_DIR"
-cp "$REPO_DIR/app/server.js" "$REPO_DIR/app/package.json" "$APP_DIR/"
-(cd "$APP_DIR" && npm install --omit=dev)
+cp "$REPO_DIR/app/server.js" "$REPO_DIR/app/package.json" "$REPO_DIR/app/package-lock.json" "$APP_DIR/"
+(cd "$APP_DIR" && npm ci --omit=dev)
 cp "$REPO_DIR/vm/course-notice-board.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now course-notice-board
