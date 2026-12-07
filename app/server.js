@@ -12,6 +12,9 @@ const pool = new Pool({
   database: process.env.DB_NAME || "noticeboard",
 });
 
+// An idle pooled connection errors when PostgreSQL restarts; without a handler Node would crash.
+pool.on("error", (e) => console.error("idle database client error:", e.message));
+
 const app = express();
 app.use(express.urlencoded({ extended: false }));
 
@@ -72,7 +75,15 @@ app.post("/announcements", async (req, res) => {
   }
 });
 
-app.get("/health", (req, res) => res.send("OK"));
+// Healthy only if the database answers, so probes and the Docker health check notice a broken connection.
+app.get("/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.send("OK");
+  } catch (e) {
+    res.status(503).send("database unavailable");
+  }
+});
 
 // Retry until the database is reachable: on Docker and Kubernetes the app can start before PostgreSQL.
 async function init(attempt = 1) {
