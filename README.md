@@ -1,94 +1,105 @@
 # Course Notice Board
 
-**CET 322 – Introduction to Cloud Computing | Course Project**
-Track B: Education. *One Service, Four Ways*
+**CET 322 – Introduction to Cloud Computing | Course Project "One Service, Four Ways"**
+Track B: Education · Elsewedy University of Technology
 
-A notice board for university courses. Instructors and TAs post announcements (course, title, message), and students read them all in one place, newest first. One web app and one PostgreSQL database, deployed four ways.
+A notice board for university courses. Instructors and TAs post announcements (course, title, message), and students read them all in one place, newest first. One web app and one PostgreSQL database, deployed four ways: on a VM, in containers, on Kubernetes, and as a hybrid of the two.
 
-## Architecture
+## Stack
 
-```mermaid
-flowchart LR
-    subgraph S1[Stage 1: VM]
-      N[Nginx :80] --> A1[Node.js app] --> D1[(PostgreSQL)]
-    end
-    subgraph S2[Stage 2: Docker]
-      A2[web container] --> D2[(db container + pgdata volume)]
-    end
-    subgraph S3[Stage 3: Kubernetes]
-      SV3[Service] --> P3[2 app Pods] --> D3[(db Pod + PVC)]
-    end
-    subgraph S4[Stage 4: Hybrid]
-      SV4[Service] --> P4[2 app Pods on Kubernetes] --> D4[(PostgreSQL on the VM)]
-    end
-```
-
-| Component | Technology |
+| Layer | Technology |
 |---|---|
-| Web app | Node.js 20 + Express: one page with the list and a form, `/health` for probes |
-| Data store | PostgreSQL 16, table `announcements` |
-| Configuration | Environment variables only (`DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`), so the same code runs everywhere |
+| Backend | Node.js 20 + Express (`app/server.js`): `GET /`, `POST /announcements`, `GET /health` |
+| Frontend | Plain HTML and CSS rendered on the server by Express. No frontend framework and no browser JavaScript; all user input is HTML-escaped |
+| Database | PostgreSQL, one table `announcements(id, course, title, message, created_at)`, created on startup |
+| Configuration | Environment variables only (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`), so the same code runs in all four stages |
 
-The page footer shows the hostname that served the request. On Kubernetes that is the Pod name, which makes load balancing and self-healing visible.
+The page footer shows which host served the request and which database it used. On Kubernetes the host is the Pod name, which makes load balancing and self-healing visible.
 
 ## The four stages
 
-| Stage | Model | How to run it | Status |
+| Stage | Model | What runs | Guide |
 |---|---|---|---|
-| 1 | VM: Ubuntu Server, systemd, Nginx | [`vm/INSTALL.md`](vm/INSTALL.md) | ✅ running and measured |
-| 2 | Containers: Dockerfile, network, volume | [`docker/README.md`](docker/README.md) | ✅ running and measured |
-| 3 | Kubernetes: Deployment ×2, Service, Secret, PVC | [`k8s/README.md`](k8s/README.md) | ✅ running and measured |
-| 4 | Hybrid: app on Kubernetes, database on the VM | [`hybrid/README.md`](hybrid/README.md) | ✅ running and measured |
+| 1 | Virtual machine | Ubuntu Server VM: app as a systemd service, Nginx reverse proxy on port 80, PostgreSQL | [`vm/INSTALL.md`](vm/INSTALL.md) |
+| 2 | Containers | `web` and `db` containers on the `board-net` network, data in the `pgdata` volume | [`docker/README.md`](docker/README.md) |
+| 3 | Kubernetes | Deployment `board` with **2 replicas**, Service (NodePort 30090), Secret, PostgreSQL Pod with a PVC | [`k8s/README.md`](k8s/README.md) |
+| 4 | Hybrid | Deployment `board-hybrid` with **2 replicas** on Kubernetes (NodePort 30091), database on the Stage 1 VM | [`hybrid/README.md`](hybrid/README.md) |
 
-Comparison of the four models: [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md)
+All four stages are deployed, tested with `app/test.js` and measured on two laptops: a Mac (Apple Silicon, VM on Lima) and a Windows laptop (VM on VMware Workstation).
+
+## At a glance
+
+| | Count | Details |
+|---|---|---|
+| Images | **2** | `course-notice-board:1.0` (built from `docker/Dockerfile`, used in Stages 2, 3 and 4) and `postgres:16-alpine` (official) |
+| Pods | **5** | 2 `board` + 1 `db` (Stage 3), 2 `board-hybrid` (Stage 4) |
+| Containers | **7** | 5 in the Pods (one each) + `web` and `db` in Docker |
+| App replicas | **2** per Deployment | The database runs 1 replica on purpose: one PostgreSQL instance owns its data |
 
 ## Quick start
 
 ```bash
-git clone https://github.com/ahmedelalfy20/course-notice-board.git && cd course-notice-board
+git clone https://github.com/ahmedelalfy20/course-notice-board.git
+cd course-notice-board
 
-# Stage 2, the fastest way to see it
-./docker/run.sh                       # then open http://localhost:8080
+# Stage 2: the fastest way to see it
+./docker/run.sh                          # then open http://localhost:8080
 
 # Stage 3
 minikube start
 minikube image load course-notice-board:1.0
 kubectl apply -f k8s/
-minikube service board --url
+kubectl port-forward svc/board 9090:80   # then open http://localhost:9090
 ```
-Run the app on its own: `cd app && npm install && DB_HOST=localhost npm start`
-Smoke test against any stage: `node app/test.js http://localhost:8080`
+
+Run the app on its own:
+
+```bash
+cd app && npm ci && DB_HOST=localhost npm start
+```
+
+Smoke test against any stage:
+
+```bash
+node app/test.js http://localhost:8080
+```
+
+On Windows, follow [`docs/WINDOWS_SETUP.md`](docs/WINDOWS_SETUP.md).
 
 ## Repository layout
 
 ```
-app/      Node.js app, package.json and a smoke test
+app/      Node.js app, package.json, package-lock.json, smoke test
 vm/       Stage 1: INSTALL.md, setup.sh, systemd unit, Nginx config, hybrid-db.sh
 docker/   Stage 2: Dockerfile, run.sh
 k8s/      Stage 3: secret.yaml, postgres.yaml, app.yaml
 hybrid/   Stage 4: app-hybrid.yaml, design and diagram
-docs/     Measurements, demo runbook, discussion Q&A
+docs/     Proposal, report, measurements, demo runbook, Q&A, Windows guide, screenshots
 ```
 
 ## Documents
 
-- [Technical report (PDF, 8 pages)](docs/report/Course-Notice-Board-Report.pdf)
-- [Measurements (Table 7)](docs/MEASUREMENTS.md)
-- [Demo runbook](docs/DEMO.md)
-- [Discussion questions](docs/VIVA.md)
+| Document | What it is |
+|---|---|
+| [D1 project proposal](docs/D1_Project_Proposal.docx) | One-page proposal (Word) |
+| [Technical report](docs/report/Course-Notice-Board-Report.pdf) | 8-page report (PDF) |
+| [Measurements (Table 7)](docs/MEASUREMENTS.md) | Four-way comparison, measured on the Mac and on Windows |
+| [Demo runbook](docs/DEMO.md) | The 15-minute demo, step by step |
+| [Discussion questions](docs/VIVA.md) | Questions every member should be able to answer |
+| [Windows setup](docs/WINDOWS_SETUP.md) | Installing and running all four stages on Windows with VMware |
 
 ## Team
 
-| Member | GitHub | Role | Owns |
+| Member | ID | Role | Owns |
 |---|---|---|---|
-| Ahmed Elalfy | @ahmedelalfy20 | Team Lead | Plan, repository, integration |
-| Laila Mohamed | @laila2005 | Application Developer | App and database schema (`app/`) |
-| Khaled Ahmed | @KhaledAhmed11111 | VM Engineer | Stage 1 |
-| Judy Adham | @Judy-adham | Container Engineer | Stage 2 |
-| Mostafa Ehab | @Moustafa-H1 | Kubernetes Engineer | Stage 3 |
-| Mahmoud Ehab | @MahmoudEhabSaber | Integration and Measurement Lead | Stage 4 |
+| Ahmed Elalfy ([@ahmedelalfy20](https://github.com/ahmedelalfy20)) | 240101434 | Team Lead | Plan, repository, integration, report |
+| Laila Mohamed ([@laila2005](https://github.com/laila2005)) | 250103991 | Application Developer | App and database schema (`app/`) |
+| Khaled Ahmed ([@KhaledAhmed11111](https://github.com/KhaledAhmed11111)) | 240101436 | VM Engineer | Stage 1 and the Stage 4 database VM |
+| Judy Adham ([@Judy-adham](https://github.com/Judy-adham)) | 240100541 | Container Engineer | Stage 2 and the backup video |
+| Mostafa Ehab ([@Moustafa-H1](https://github.com/Moustafa-H1)) | 240103300 | Kubernetes Engineer | Stage 3 and the Stage 4 YAML |
+| Mahmoud Ehab ([@MahmoudEhabSaber](https://github.com/MahmoudEhabSaber)) | 240102397 | Integration and Measurement Lead | Stage 4 and the comparison table |
 
 ## Notes
 
 - Demo credentials (`board` / `board`) are for the lab only. For a real deployment, create the Kubernetes Secret from the command line and do not commit it.
-- The demo laptop is an Apple Silicon Mac, so Stage 1 runs on Lima instead of VirtualBox. `vm/INSTALL.md` covers both.
+- Stage 1 runs on Lima on the Apple Silicon Mac and on VMware Workstation on Windows; the steps inside the VM are the same. See `vm/INSTALL.md`.
