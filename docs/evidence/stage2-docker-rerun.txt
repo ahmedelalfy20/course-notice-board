@@ -1,0 +1,20 @@
+Stage 2 rerun on my Windows laptop (web published on port 8081)
+
+$ docker restart db
+$ docker restart web
+$ docker ps   (right after the restart)
+web  course-notice-board:1.0  Up Less than a second (health: starting)  0.0.0.0:8081->3000/tcp
+db   postgres:16-alpine       Up 1 second                               5432/tcp
+
+$ docker images course-notice-board
+course-notice-board:1.0   2d4089a55d03   200MB   49.2MB
+
+Network board-net: db 172.19.0.3, web 172.19.0.2
+Volume pgdata: /var/lib/docker/volumes/pgdata/_data
+
+Data after restart:
+ id | course |       title       |         created_at
+----+--------+-------------------+----------------------------
+  2 | CET311 | final exam        | 2026-12-21 11:13:18.215102
+  1 | cloud  | project disuciion | 2026-12-21 11:09:27.040725
+(2 rows)
