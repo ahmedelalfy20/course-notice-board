@@ -16,18 +16,18 @@ Every setting is an environment variable (`DB_HOST`, `DB_USER`, `DB_PASSWORD`, `
 ## Stage 1: VM
 
 **What does Nginx do here?**
-It is a reverse proxy: it listens on port 80 and forwards to the app on 127.0.0.1:3000, so the app port is never exposed directly.
+It is a reverse proxy: it listens on port 80 and forwards to the app on 127.0.0.1:3000, so users never need the app port. The app itself listens on all interfaces, so fully closing port 3000 needs a firewall rule or binding to 127.0.0.1.
 
 **What does systemd give you?**
 The app starts on boot and restarts when it crashes (`Restart=on-failure`). Without it the app dies when you close the terminal.
 
 **Why Lima and not VirtualBox on the demo laptop?**
-The demo laptop is an Apple Silicon Mac, where VirtualBox support is limited. Lima runs a real Ubuntu VM on Apple's Virtualization framework. The install steps inside the VM are the same, and `vm/INSTALL.md` covers VirtualBox for the Windows laptops.
+The demo laptop is an Apple Silicon Mac, where VirtualBox support is limited. Lima runs a real Ubuntu VM on Apple's Virtualization framework. The install steps inside the VM are the same, and on Windows we used VMware Workstation (`docs/WINDOWS_SETUP.md`).
 
 ## Stage 2: Containers
 
 **Image vs container?**
-An image is the read-only template (our app plus Node.js plus Alpine). A container is a running instance of it. We ran 4 containers from one image in under half a second.
+An image is the read-only template (our app plus Node.js plus Alpine). A container is a running instance of it. We started 3 extra containers from the same image in 0.33 seconds.
 
 **Why a user-defined network?**
 Containers on it find each other by name, so the app uses `DB_HOST=db` instead of an IP that changes.
@@ -47,7 +47,7 @@ A Pod runs our container. A Deployment keeps 2 Pods running and replaces any tha
 The ReplicaSet sees 1 of 2 and creates a new Pod. We measured about 1 second until 2 of 2 were ready again.
 
 **Liveness vs readiness probe?**
-Readiness decides if a Pod gets traffic. Liveness decides if Kubernetes should restart it. Both call `/health`.
+Readiness decides if a Pod gets traffic. Liveness decides if Kubernetes should restart it. Readiness calls `/health`, which also checks the database. Liveness only checks that TCP port 3000 is open, so a database outage does not restart every Pod.
 
 **Why is the database a Deployment with `Recreate` and not 2 replicas?**
 A single PostgreSQL instance owns its data directory. Two Pods writing the same volume would corrupt it. For real replication you would use a StatefulSet or an operator.
@@ -70,7 +70,7 @@ As PID 1 in a container, Node.js ignores SIGTERM unless it has a handler, so Kub
 The database is stateful and wants a stable home. The app is stateless and benefits from scaling and self-healing. This is a common first step when a company moves to Kubernetes.
 
 **How do the Pods reach the VM?**
-Through `DB_HOST` in a ConfigMap. On the demo Mac it is `host.minikube.internal` (the Mac), which forwards port 5432 to the VM. With VirtualBox it would be the VM's host-only IP.
+Through `DB_HOST` in a ConfigMap. On the demo Mac it is `host.minikube.internal` (the Mac), which forwards port 5432 to the VM. On Windows with VMware it is the VM's IP.
 
 **What did you change on the VM for this?**
 `listen_addresses = '*'` in `postgresql.conf` and a `pg_hba.conf` rule for the `board` user (`vm/hybrid-db.sh`).

@@ -27,7 +27,7 @@ Announcements are scattered across WhatsApp groups and get lost. Instructors pos
 
 ## 2. Architecture (2 min, Integration)
 
-Show `README.md` and the diagram in `hybrid/README.md`. One app image, one database, four ways to run them. Only environment variables change between stages.
+Show `README.md` and the diagram in `hybrid/README.md`. The same code in all four stages, and the same image in Stages 2, 3 and 4. Only environment variables change between stages.
 
 ## 3. Hybrid live + scaling (4 min, K8s Engineer)
 

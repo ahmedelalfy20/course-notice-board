@@ -38,7 +38,7 @@ Repository: github.com/ahmedelalfy20/course-notice-board</p>
 <tr><th style="width:22%">Component</th><th>Choice and reason</th></tr>
 <tr><td>Web app</td><td>Node.js 20 + Express, one file (<code>app/server.js</code>): a page with the list and a form, <code>POST /announcements</code>, and <code>GET /health</code> for probes. HTML is escaped and input is validated and length-limited.</td></tr>
 <tr><td>Data store</td><td>PostgreSQL 16, one table <code>announcements(id, course, title, message, created_at)</code>. We chose a database server over SQLite because Stage 4 needs the database on a different machine than the app.</td></tr>
-<tr><td>Configuration</td><td>Only environment variables: <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>, <code>PORT</code>. The same code and the same image run in all four stages; only these values change.</td></tr>
+<tr><td>Configuration</td><td>Only environment variables: <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>, <code>PORT</code>. The same code runs in all four stages, and the same image runs in Stages 2, 3 and 4 (Stage 1 runs the code directly with Node.js and systemd). Only these values change.</td></tr>
 <tr><td>Observability</td><td>The page footer prints the hostname that answered. On Kubernetes that is the Pod name, which makes load balancing and self-healing visible during the demo.</td></tr>
 </table>
 <pre>Stage 1  Browser → Nginx :80 → Node.js app :3000 → PostgreSQL            (all on one Ubuntu VM)
@@ -47,17 +47,17 @@ Stage 3  Browser → Service (NodePort 30090) → 2 app Pods → db Pod + PVC   
 Stage 4  Browser → Service (NodePort 30091) → 2 app Pods → PostgreSQL on the Stage 1 VM</pre>
 
 <h2>3. Environment</h2>
-<p>All stages ran on one laptop: MacBook Air, Apple Silicon, 10 cores, 16 GB RAM. VirtualBox has limited support on Apple Silicon, so the Stage 1 VM runs on <b>Lima 2.3</b> (Apple Virtualization framework) with Ubuntu Server 26.04 arm64, 2 vCPU, 2 GB RAM, 10 GB disk. The steps inside the VM are identical to a VirtualBox VM, and <code>vm/INSTALL.md</code> documents both. Containers run on Docker Desktop 29.9 and Kubernetes on minikube (Docker driver, 2 CPU, 3 GB).</p>
+<p>All stages ran on the demo laptop: MacBook Air, Apple Silicon, 10 cores, 16 GB RAM. VirtualBox has limited support on Apple Silicon, so the Stage 1 VM runs on <b>Lima 2.3</b> (Apple Virtualization framework) with Ubuntu Server 26.04 arm64, 2 vCPU, 2 GB RAM, 10 GB disk. The steps inside the VM are identical to a VirtualBox VM, and <code>vm/INSTALL.md</code> documents both. Containers run on Docker Desktop 29.9 and Kubernetes on minikube (Docker driver, 2 CPU, 3 GB). We repeated all four stages on a second laptop with Windows 11, where the VM runs on VMware Workstation (<code>docs/WINDOWS_SETUP.md</code>).</p>
 
 <h2>4. Stage 1: Virtual machine</h2>
-<p>PostgreSQL, the app and Nginx all run on one Ubuntu VM. <code>vm/setup.sh</code> installs everything and is safe to run twice: packages, the <code>board</code> database user and <code>noticeboard</code> database, the app under <code>/opt/course-notice-board</code> as a <b>systemd</b> service with <code>Restart=on-failure</code>, and <b>Nginx</b> as a reverse proxy from port 80 to <code>127.0.0.1:3000</code>, so the app port is never exposed. Every step is also written out by hand in <code>vm/INSTALL.md</code>.</p>
+<p>PostgreSQL, the app and Nginx all run on one Ubuntu VM. <code>vm/setup.sh</code> installs everything and is safe to run twice: packages, the <code>board</code> database user and <code>noticeboard</code> database, the app under <code>/opt/course-notice-board</code> as a <b>systemd</b> service with <code>Restart=on-failure</code>, and <b>Nginx</b> as a reverse proxy from port 80 to <code>127.0.0.1:3000</code>, so users reach the app through Nginx and not on its own port. Nothing blocks port 3000 on the VM itself (see section 10). Every step is also written out by hand in <code>vm/INSTALL.md</code>.</p>
 <ul>
 <li>The host browser opens the app on port 80 (Lima forwards the VM's ports to the Mac).</li>
 <li>After <code>systemctl restart</code> the announcements are still there; after a <code>SIGKILL</code>, systemd restarted the app (<code>NRestarts=1</code>).</li>
 </ul>
 
 <h2>5. Stage 2: Containers</h2>
-<p><code>docker/Dockerfile</code> builds the app on <code>node:20-alpine</code>: dependencies are copied and installed before the code so the <code>npm install</code> layer is cached, the process runs as the non-root <code>node</code> user, and a <code>HEALTHCHECK</code> calls <code>/health</code>. <code>docker/run.sh</code> creates the user-defined network <code>board-net</code> (the app reaches the database by the name <code>db</code>), the named volume <code>pgdata</code>, and both containers with <code>--restart unless-stopped</code>.</p>
+<p><code>docker/Dockerfile</code> builds the app on <code>node:20-alpine</code>: dependencies are copied and installed before the code so the <code>npm ci</code> layer is cached, the process runs as the non-root <code>node</code> user, and a <code>HEALTHCHECK</code> calls <code>/health</code>. <code>docker/run.sh</code> creates the user-defined network <code>board-net</code> (the app reaches the database by the name <code>db</code>), the named volume <code>pgdata</code>, and both containers with <code>--restart unless-stopped</code>.</p>
 <ul>
 <li><b>Persistence test:</b> we removed the <code>db</code> container completely and created it again on the same volume. The announcements were still there.</li>
 <li><b>Restart policy test:</b> we killed PID 1 in the <code>web</code> container; Docker restarted it (<code>RestartCount=1</code>).</li>
@@ -68,7 +68,7 @@ Stage 4  Browser → Service (NodePort 30091) → 2 app Pods → PostgreSQL on t
 <tr><th style="width:22%">Object</th><th>Purpose</th></tr>
 <tr><td>Secret <code>db-credentials</code></td><td>Database user, password and name, injected as environment variables</td></tr>
 <tr><td>PVC <code>pgdata</code> + Deployment <code>db</code></td><td>PostgreSQL with 1 Gi of persistent storage. Strategy <code>Recreate</code>, because only one Pod may own the data directory</td></tr>
-<tr><td>Deployment <code>board</code></td><td><b>2 replicas</b> of the Stage 2 image, readiness and liveness probes on <code>/health</code>, CPU and memory requests</td></tr>
+<tr><td>Deployment <code>board</code></td><td><b>2 replicas</b> of the Stage 2 image, readiness probe on <code>/health</code> (which also checks the database), liveness probe on TCP port 3000 so a database outage does not restart every Pod, CPU and memory requests</td></tr>
 <tr><td>Service <code>board</code></td><td>NodePort 30090, load-balances across the replicas</td></tr>
 </table>
 <p>The image is built once and loaded into the cluster with <code>minikube image load</code> (<code>imagePullPolicy: IfNotPresent</code>).</p>
@@ -79,7 +79,7 @@ Stage 4  Browser → Service (NodePort 30091) → 2 app Pods → PostgreSQL on t
 </ul>
 
 <h2>7. Stage 4: Hybrid</h2>
-<p>The database stays on the Stage 1 VM; the app runs on the Stage 3 cluster with the Stage 2 image. <code>vm/hybrid-db.sh</code> opens PostgreSQL to the network (<code>listen_addresses='*'</code> and a <code>pg_hba.conf</code> rule for the <code>board</code> user). <code>hybrid/app-hybrid.yaml</code> deploys 2 replicas whose <code>DB_HOST</code> comes from a ConfigMap. On the Mac the Pods reach the VM through <code>host.minikube.internal</code>, which the Mac forwards to the VM's port 5432; on VirtualBox it would be the VM's host-only IP. We tested this path first from a throwaway <code>busybox</code> Pod with <code>nc -zv</code>.</p>
+<p>The database stays on the Stage 1 VM; the app runs on the Stage 3 cluster with the Stage 2 image. <code>vm/hybrid-db.sh</code> opens PostgreSQL to the network (<code>listen_addresses='*'</code> and a <code>pg_hba.conf</code> rule for the <code>board</code> user). <code>hybrid/app-hybrid.yaml</code> deploys 2 replicas whose <code>DB_HOST</code> comes from a ConfigMap. On the Mac the Pods reach the VM through <code>host.minikube.internal</code>, which the Mac forwards to the VM's port 5432; on Windows with VMware it is the VM's IP. We tested this path first from a throwaway <code>busybox</code> Pod with <code>nc -zv</code>.</p>
 <div class="box"><b>Why this split.</b> The database is stateful: it needs a stable disk and address, which a VM gives naturally. The app is stateless: any replica can answer any request, so it gains the most from Kubernetes' scaling, self-healing and rolling updates. The container image is the bridge between the two worlds. This mirrors how many companies migrate: keep the database server, move the application tier to a cluster first.</div>
 <ul>
 <li>An announcement posted through the hybrid Service appeared in the VM's database (<code>psql</code> inside the VM).</li>
@@ -114,7 +114,7 @@ board-hybrid   NodePort    10.97.49.130    80:30091/TCP</pre>
 <tr><td><b>App crashes</b></td><td>systemd restarts it (<code>Restart=on-failure</code>); down forever without it</td><td>Restart policy restarts it in under 3 s</td><td>Pod replaced automatically in 1.0 to 1.5 s; other replica keeps serving</td><td>As Kubernetes; no data lost</td></tr>
 <tr><td><b>4 copies</b></td><td>4 VMs, or 4 services by hand behind an Nginx upstream</td><td>4 <code>docker run</code> (0.33 s for 3 more), no load balancer</td><td>One command, 4/4 ready in 1.2 s, load-balanced</td><td>One command</td></tr>
 </table>
-<p>Measured once per value on the demo laptop; absolute numbers will differ elsewhere, the ordering will not. Docker Desktop reports unpacked image sizes and the cluster reports compressed sizes, which is why the same image shows 200 MB and 49.9 MB. Full method: <code>docs/MEASUREMENTS.md</code>.</p>
+<p>Measured once per value on the demo laptop. A second run on the Windows laptop gave different numbers but the same order between the models. Docker Desktop reports unpacked image sizes and the cluster reports compressed sizes, which is why the same image shows 200 MB and 49.9 MB. Full method: <code>docs/MEASUREMENTS.md</code>.</p>
 <ul>
 <li><b>Containers start about 30 times faster than the VM</b> (0.36 s against 11.3 s) because they share the host kernel instead of booting an operating system.</li>
 <li><b>Containers are lighter:</b> about 15 MiB for the app in a container or Pod, while the VM needs about 490 MB before the app does anything.</li>
@@ -127,7 +127,7 @@ board-hybrid   NodePort    10.97.49.130    80:30091/TCP</pre>
 <tr><th style="width:30%">Problem</th><th>Cause and fix</th></tr>
 <tr><td>Deleted Pods stayed in <code>Terminating</code> for 30 s; <code>docker restart</code> took 3.4 s</td><td>Node.js running as PID 1 ignores <code>SIGTERM</code> unless it has a handler, so Kubernetes waited for the grace period and then killed it. We added a <code>SIGTERM</code> handler that closes the database pool and exits. Pod deletion dropped to 1 s and <code>docker restart</code> to 0.36 s.</td></tr>
 <tr><td>Service rejected: <i>nodePort 30080 already allocated</i></td><td>Another lab service on the same cluster used that port. We moved to 30090 (Stage 3) and 30091 (Stage 4).</td></tr>
-<tr><td>VirtualBox on an Apple Silicon Mac</td><td>We used Lima, which runs a real Ubuntu VM on Apple's Virtualization framework. The install inside the VM is unchanged, and the guide covers VirtualBox for the team's Windows laptops.</td></tr>
+<tr><td>VirtualBox on an Apple Silicon Mac</td><td>We used Lima, which runs a real Ubuntu VM on Apple's Virtualization framework. The install inside the VM is unchanged, and on Windows we used VMware Workstation.</td></tr>
 <tr><td>App starting before the database</td><td>On Docker and Kubernetes the app can start first. <code>init()</code> retries every 3 s, and readiness probes keep traffic away until <code>/health</code> answers.</td></tr>
 <tr><td>Cluster reaching the VM (Stage 4)</td><td>Tested the network path first with a <code>busybox</code> Pod (<code>nc -zv host.minikube.internal 5432</code>) before deploying the app, then opened PostgreSQL with <code>vm/hybrid-db.sh</code>.</td></tr>
 </table>
@@ -137,11 +137,12 @@ board-hybrid   NodePort    10.97.49.130    80:30091/TCP</pre>
 <li>Demo credentials are stored in <code>k8s/secret.yaml</code> for repeatability. In production the Secret would be created from the command line or a secret manager, with encryption at rest enabled.</li>
 <li>The VM is a single point of failure for the data in Stage 4. It would need scheduled backups and, ideally, a replica.</li>
 <li>The database in Stage 3 is a single Pod. Real high availability would use a StatefulSet or a PostgreSQL operator.</li>
+<li>On the Stage 1 VM the app listens on all interfaces, so port 3000 is reachable if the network allows it. A firewall rule, or binding the app to <code>127.0.0.1</code> on the VM, would leave Nginx as the only way in.</li>
 <li>There is no authentication on posting. It was out of scope, as extra features carry no marks, but a real deployment would restrict posting to staff.</li>
 </ul>
 
 <h2>11. Conclusion</h2>
-<p>The same image and the same code ran in all four models with only configuration changes. VMs give full control and a stable home for state, at the cost of size and boot time. Containers make the app small, fast and portable. Kubernetes adds self-healing and one-command scaling on top. The hybrid model, with the stateless app on Kubernetes and the stateful database on a VM, was the most practical design for this service.</p>
+<p>The same code ran in all four models with only configuration changes, and the same image ran in the three container-based ones. VMs give full control and a stable home for state, at the cost of size and boot time. Containers make the app small, fast and portable. Kubernetes adds self-healing and one-command scaling on top. The hybrid model, with the stateless app on Kubernetes and the stateful database on a VM, was the most practical design for this service.</p>
 
 <h2>12. Team contributions</h2>
 <table>
